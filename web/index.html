@@ -1,72 +1,140 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Ledger Flags · Card review</title
-  ><link rel="stylesheet" href="/style.css" />
-  <header>
-    <div>
-      <strong>▥ &nbsp; Ledger Flags</strong
-      ><span>Monthly review &nbsp; / &nbsp; TRY</span>
-    </div>
-  </header>
-  <main>
-    <div class="bar">
-      <h1>Card spending</h1>
-      <nav>
-        <button id="demo">Load sample</button
-        ><button id="upload" class="active">Import .txt</button>
-        <input id="file" type="file" accept=".txt" hidden /><button id="save">
-          Export report ↓
-        </button>
-      </nav>
-    </div>
-    <p id="source"></p>
-    <div role="alert" id="error"></div>
-    <div class="metrics" id="metrics"></div>
-    <div class="grid">
-      <section>
-        <h2>Spending by category</h2>
-        <div id="bars"></div>
-      </section>
-      <section>
-        <h2>Review rules</h2>
-        <p>
-          Flag amounts above three times the monthly average, or above ₺1,000
-          between 00:00 and 05:59. A flag is a prompt for review.
-        </p>
-        <h2>Import checks</h2>
-        <p>
-          One row per purchase, such as <code>3 2 Online 1800</code>. Up to 100
-          valid rows per month.
-        </p>
-        <div id="warnings" class="scroll" style="max-height: 120px"></div>
-      </section>
-    </div>
-    <section>
-      <div class="bar">
-        <h2>Transactions</h2>
-        <nav>
-          <button id="all" class="active">All</button
-          ><button id="flagged">Flagged only</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger Flags · Monthly review</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2036%22%3E%3Crect%20width%3D%2236%22%20height%3D%2236%22%20rx%3D%225%22%20fill%3D%22%23163b31%22/%3E%3Cpath%20fill%3D%22%23faf9f3%22%20d%3D%22M4%205h28L21%2016H4zm0%2014h16L9%2030H4z%22/%3E%3Cpath%20fill%3D%22%23e3bd78%22%20d%3D%22M12%2030%2027%2015v15z%22/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap line">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" width="35" height="35" fill="currentColor" aria-hidden="true">
+            <path d="M3 3h29L21 14H3zm0 14h17L9 28H3z" />
+            <path fill="#e3bd78" d="M12 29 27 14v15z" />
+          </svg>
+          Ledger Flags
+        </div>
+        <nav aria-label="Statement files">
+          <button id="demo">Load sample</button>
+          <button id="upload">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5" />
+            </svg>
+            Import .txt
+          </button>
+          <input id="file" type="file" accept=".txt" hidden />
+          <button id="save" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v13m-6-6 6 6 6-6M3 15v5h18v-5" />
+            </svg>
+            Export report
+          </button>
         </nav>
       </div>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Day</th>
-              <th>Time</th>
-              <th>Category</th>
-              <th>Amount (TL)</th>
-              <th>Review reason</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
+    </header>
+    <main class="wrap">
+      <div id="error" role="alert"></div>
+      <div class="line title">
+        <h1>Monthly review</h1>
+        <button id="checks" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 2h9l5 5v15H5zM13 2v6h6M9 12h6m-6 4h4" />
+          </svg>
+          <span id="source">Reading file…</span><span id="issues"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
       </div>
-      <p id="empty"></p>
-    </section>
-  </main>
-  <script src="/app.js"></script>
+      <dl id="metrics">
+        <div>
+          <dt>Total spend (TRY)</dt>
+          <dd id="total"></dd>
+        </div>
+        <div>
+          <dt>Average purchase</dt>
+          <dd id="average"></dd>
+        </div>
+        <div>
+          <dt>Largest purchase</dt>
+          <dd id="largest"></dd>
+        </div>
+        <div>
+          <dt>Flagged for review</dt>
+          <dd id="count"></dd>
+        </div>
+      </dl>
+      <div class="charts">
+        <section>
+          <div class="line">
+            <h2>Daily spending</h2>
+            <div class="legend"><span>Unflagged</span><span>Flagged</span></div>
+          </div>
+          <div id="daily"></div>
+        </section>
+        <section>
+          <h2>By category</h2>
+          <div id="bars"></div>
+        </section>
+      </div>
+      <section id="transactions">
+        <div class="line toolbar">
+          <h2>Transactions <span id="shown" aria-live="polite"></span></h2>
+          <nav aria-label="Filter transactions">
+            <button id="day" hidden></button>
+            <select id="category" aria-label="Category">
+              <option value="">All categories</option>
+            </select>
+            <button id="all" aria-pressed="true">All</button>
+            <button id="flagged" aria-pressed="false">Flagged only</button>
+          </nav>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th aria-sort="ascending"><button data-sort="day">Day</button></th>
+                <th><button data-sort="hour">Time</button></th>
+                <th><button data-sort="category">Category</button></th>
+                <th><button data-sort="reason">Review reason</button></th>
+                <th><button data-sort="amount">Amount (TRY)</button></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty" role="status"></p>
+      </section>
+      <footer class="line">
+        <span>Amounts in Turkish lira</span>
+        <button id="help">File format &amp; review rules</button>
+      </footer>
+    </main>
+    <dialog aria-labelledby="guide">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="guide">Import checks</h2>
+      <p id="warnings"></p>
+      <h3>File format</h3>
+      <p>
+        Use a text file up to 256 KiB. Enter one purchase per line with the day (1–31), hour (0–23),
+        category and positive TRY amount.
+      </p>
+      <code>3 2 Online 1800.00</code>
+      <p>
+        Use Market, Restaurant, Fuel, Electronics or Online. The first 100 valid purchases are
+        included.
+      </p>
+      <h3>Review rules</h3>
+      <p>
+        A purchase is flagged if it exceeds three times the average purchase, or if it exceeds
+        ₺1,000 between 00:00 and 05:59. Flags are prompts for manual review.
+      </p>
+      <p>Filters affect the transaction list only. The export covers the entire statement.</p>
+    </dialog>
+  </body>
 </html>
