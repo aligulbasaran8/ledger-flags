@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.sqlite3*
+*.class
+monthly_report.txt
+.idea/
+.vscode/
+.DS_Store
