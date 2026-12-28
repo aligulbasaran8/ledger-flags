@@ -1,30 +1,40 @@
-# Ledger Flags — card spending review
+# Ledger Flags
 
-One Java analysis engine, two interfaces. Review spending by category, inspect rule-based warnings and export a monthly report from the console or browser.
+Review a month of card purchases in a browser or a terminal. Both interfaces use the same Java code to validate rows, total spending by category and explain which purchases merit a closer look.
 
-![Monthly spending dashboard](preview.png)
+![Ledger Flags showing the sample month, category totals and transaction review](preview.png)
 
-## Quick start
+## Run locally
 
-Use a full JDK 21 with source-file launch support. No build tool, database, API key or third-party Java library is required. Run from the extracted repository root.
+Use JDK 21 from the repository root. No build tool, database or third-party Java packages are required.
 
 ```sh
 java Ledger.java --web
 ```
 
-Open [127.0.0.1:8091](http://127.0.0.1:8091). Try **Flagged only**, **Export report**, then **Import .txt**. Stop the server with Ctrl+C. Input is sent to the local Java process and handled in memory. Use synthetic data for demonstrations.
+Open [127.0.0.1:8091](http://127.0.0.1:8091). Start with the sample, filter to flagged purchases and export a report. Imports are processed in memory by the local Java server. Use synthetic data for the demo. Stop the server with **Ctrl+C**.
 
-For the interactive console:
+Prefer the terminal? Run `java Ledger.java transactions.txt`. Choose **1** for flags, **2** for category totals, **3** for the largest purchase or **4** to write or replace `monthly_report.txt` in the current directory. Choose **0** to exit.
 
-```sh
-java Ledger.java transactions.txt
-```
+Select a day in the spending chart or a category bar to narrow the table. Combine either with **Flagged only** and sort by amount to check the largest exceptions first. **All** clears the filters. The headline figures and exported report always cover the full statement.
 
-Choose 1 for average and flags, 2 for totals, 3 for the largest transaction, 4 to write or replace monthly_report.txt in the working directory, or 0 to exit. The default input file is transactions.txt.
+## Why the sample flags three purchases
 
-## Input
+[transactions.txt](transactions.txt) contains 20 valid purchases totalling **26,000.00 TL**. The mean is 1,300.00 TL, so the high-amount threshold is 3,900.00 TL.
 
-UTF-8 text, no header, one purchase per line. Example:
+| Day | Time | Category | Amount (TL) | Reason |
+| ---: | :--- | :--- | ---: | :--- |
+| 3 | 02:00 | Online | 1,800.00 | Above 1,000 TL before 06:00 |
+| 8 | 14:00 | Electronics | 8,700.00 | Above three times the mean |
+| 10 | 05:00 | Online | 1,050.00 | Above 1,000 TL before 06:00 |
+
+Both comparisons are strict. Exactly 1,000 TL at 05:00 does not trigger the night rule. A purchase of 1,200 TL at 06:00 falls outside the night window. Java uses `BigDecimal` and compares each amount against the unrounded mean. The first purchase wins a tie for largest amount.
+
+A flag is a prompt for human review. The two rejected lines at the end of the sample demonstrate a different issue: an invalid hour and a zero amount. Neither contributes to the totals.
+
+## Import format
+
+Use a UTF-8 text file with one purchase per line, separated by whitespace, without a header.
 
 ```text
 3 2 Online 1800
@@ -32,27 +42,24 @@ UTF-8 text, no header, one purchase per line. Example:
 10 5 Online 1050
 ```
 
-Fields are day (1–31), hour (0–23), category and positive TL amount (up to ten integer digits and two decimal places, decimal point). Use Market, Restaurant, Fuel, Electronics or Online. Blank lines are ignored. Invalid lines are diagnosed by line number. The first 100 valid purchases are processed. The browser accepts up to 256 KiB.
+| Field | Accepted values |
+| :--- | :--- |
+| Day | 1–31 |
+| Hour | 0–23 |
+| Category | `Market`, `Restaurant`, `Online`, `Fuel`, `Electronics` |
+| Amount in TL | Positive, up to ten integer digits and two decimal places, with a decimal point if needed |
 
-## Rules and reproducible demo
+Blank lines are ignored. Invalid rows are reported by line number. The first 100 valid purchases are processed. The browser accepts files up to 256 KiB.
 
-A transaction is flagged when its amount strictly exceeds three times the mean of all valid purchases, or when the hour is 0–5 inclusive and the amount exceeds 1,000 TL. Java uses BigDecimal and compares before rounding. Equal largest amounts retain the first row. Flags require human review.
+## Checks
 
-The slides show only part of the input. This fixture reconstructs the missing rows with synthetic amounts to match the published examples and totals. It includes 20 valid rows and two deliberate errors.
+```sh
+python test.py
+node --check web/app.js
+```
 
-| Expected output | Value |
-| --- | ---: |
-| Total / average | 26,000.00 / 1,300.00 TL |
-| Market / Restaurant | 2,465.00 / 1,885.00 TL |
-| Online / Fuel | 6,400.00 / 4,250.00 TL |
-| Electronics | 11,000.00 TL |
-| Largest purchase | Day 8, 14:00, 8,700.00 TL |
-| Flagged days | 3, 8 and 10 |
+The Python 3.10+ tests run the Java console in a temporary directory. They check the sample totals, report export, invalid input, the 100-row limit and the exact rule boundaries. Node is only needed for the JavaScript syntax check.
 
-## Automated checks
+## Credits
 
-Run `python test.py` with Python 3.10+ and JDK 21. The test harness runs the Java console in a temporary directory. It covers the sample, report export, missing and empty files, bad menu choices, invalid fields, the record cap and exact rule boundaries.
-
-## Origin
-
-AI-assisted reimplementation of the Özyeğin University MIS103 Group 21 presentation, Project P21 (Fall 2026). The original coursework was a group project. This edition adds the web dashboard, decimal arithmetic and automated checks. It uses a list of records in place of parallel arrays while preserving the 100-record limit.
+Based on **Özyeğin University · MIS103 · Group 21 · Project P21** (Fall 2026). This AI-assisted adaptation of the group assignment adds a browser interface, decimal arithmetic and automated checks. The sample uses synthetic rows to reproduce the totals from the original presentation.
