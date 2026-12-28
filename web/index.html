@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ledger Flags · Card review</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header>
+    <div>
+      <strong>▥ &nbsp; Ledger Flags</strong
+      ><span>Monthly review &nbsp; / &nbsp; TRY</span>
+    </div>
+  </header>
+  <main>
+    <div class="bar">
+      <h1>Card spending</h1>
+      <nav>
+        <button id="demo">Load sample</button
+        ><button id="upload" class="active">Import .txt</button>
+        <input id="file" type="file" accept=".txt" hidden /><button id="save">
+          Export report ↓
+        </button>
+      </nav>
+    </div>
+    <p id="source"></p>
+    <div role="alert" id="error"></div>
+    <div class="metrics" id="metrics"></div>
+    <div class="grid">
+      <section>
+        <h2>Spending by category</h2>
+        <div id="bars"></div>
+      </section>
+      <section>
+        <h2>Review rules</h2>
+        <p>
+          Flag amounts above three times the monthly average, or above ₺1,000
+          between 00:00 and 05:59. A flag is a prompt for review.
+        </p>
+        <h2>Import checks</h2>
+        <p>
+          One row per purchase, such as <code>3 2 Online 1800</code>. Up to 100
+          valid rows per month.
+        </p>
+        <div id="warnings" class="scroll" style="max-height: 120px"></div>
+      </section>
+    </div>
+    <section>
+      <div class="bar">
+        <h2>Transactions</h2>
+        <nav>
+          <button id="all" class="active">All</button
+          ><button id="flagged">Flagged only</button>
+        </nav>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Time</th>
+              <th>Category</th>
+              <th>Amount (TL)</th>
+              <th>Review reason</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty"></p>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</html>
