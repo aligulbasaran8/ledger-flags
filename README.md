@@ -62,4 +62,4 @@ The Python 3.10+ tests run the Java console in a temporary directory. They check
 
 ## Credits
 
-Based on **Özyeğin University · MIS103 · Group 21 · Project P21** (Fall 2026). This AI-assisted adaptation of the group assignment adds a browser interface, decimal arithmetic and automated checks. The sample uses synthetic rows to reproduce the totals from the original presentation.
+Based on **Özyeğin University · MIS103 · Group 21 · Project P21** (Fall 2026). This adaptation of the group assignment adds a browser interface, decimal arithmetic and automated checks. The sample uses synthetic rows to reproduce the totals from the original presentation.
